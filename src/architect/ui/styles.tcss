@@ -1,9 +1,7 @@
-Screen {
-    background: $background;
-    color: $foreground;
-}
+/* Black and white. Colour only where it carries meaning:
+   $success (✓, model in use), $warning (⚠), $error (✗, errors). */
 
-Header, Footer {
+Screen {
     background: $background;
     color: $foreground;
 }
@@ -13,17 +11,19 @@ Header, Footer {
     width: 100%;
 }
 
+/* ── file tree ─────────────────────────────────────────── */
+
 #sidebar {
     width: 32;
     height: 1fr;
     background: $background;
     padding: 1 1;
-    border-right: vkey $primary 40%;
+    border-right: vkey $foreground 15%;
 }
 
 #sidebar DirectoryTree {
     background: transparent;
-    color: $foreground;
+    color: $foreground 70%;
 }
 
 #main {
@@ -32,11 +32,18 @@ Header, Footer {
     background: $background;
 }
 
+/* ── transcript ────────────────────────────────────────── */
+
 #chat {
     background: $background;
     color: $foreground;
     padding: 1 2 0 2;
     height: 1fr;
+    scrollbar-size-vertical: 1;
+}
+
+.banner {
+    margin-bottom: 1;
 }
 
 .message {
@@ -44,32 +51,33 @@ Header, Footer {
 }
 
 .user {
-    color: $foreground 80%;
+    color: $primary;
 }
 
 .thinking {
     color: $foreground 45%;
-    text-style: dim italic;
+    text-style: italic;
     padding: 0 2;
     margin-bottom: 1;
 }
 
 .spinner {
-    color: $foreground;
+    color: $primary;
     padding: 0 2;
 }
 
 .tool-line {
-    color: $foreground 60%;
     padding: 0 2;
 }
 
-.tool-line.error {
-    color: $error;
+.note {
+    color: $foreground 80%;
+    padding: 0 2;
+    margin-bottom: 1;
 }
 
-.note {
-    color: $warning;
+.info {
+    color: $foreground 50%;
     padding: 0 2;
     margin-bottom: 1;
 }
@@ -83,38 +91,136 @@ Markdown, MarkdownBlock, MarkdownFence, MarkdownCode {
     color: $foreground;
 }
 
+MarkdownFence {
+    background: $panel;
+}
+
 MarkdownH1, MarkdownH2, MarkdownH3, MarkdownH4, MarkdownH5, MarkdownH6 {
-    color: $foreground;
+    color: $primary;
 }
 
 MarkdownLink {
-    color: $foreground;
+    color: $primary;
     text-style: underline;
 }
 
-#completion-hint {
-    height: 1;
-    background: $background;
-    color: $foreground 70%;
+/* ── prompt, status line, menus ────────────────────────── */
+
+#bottom {
+    height: auto;
     padding: 0 2;
 }
 
 #input-row {
     height: auto;
     max-height: 12;
+    border-top: solid $foreground 15%;
+    border-bottom: solid $foreground 15%;
     background: $background;
-    padding: 0 2 1 2;
+}
+
+#prompt-mark {
+    width: 2;
+    color: $primary;
+    text-style: bold;
 }
 
 #msg-input {
     width: 1fr;
     height: auto;
-    min-height: 3;
+    min-height: 1;
     max-height: 10;
     background: $background;
-    color: $foreground;
-    border: solid $primary;
+    color: $primary;
+    border: none;
+    padding: 0;
 }
+
+#msg-input:focus {
+    border: none;
+}
+
+#msg-input .text-area--placeholder {
+    color: $foreground 35%;
+}
+
+#status {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#status-left {
+    width: 1fr;
+    color: $primary;
+}
+
+#status-right {
+    width: auto;
+}
+
+#menu {
+    height: auto;
+    max-height: 10;
+    margin-bottom: 1;
+}
+
+/* ── /model picker ─────────────────────────────────────── */
+
+ModelPicker {
+    height: auto;
+    margin-bottom: 1;
+}
+
+#picker-search {
+    height: 1;
+    margin-bottom: 1;
+}
+
+#picker-slash {
+    width: 2;
+    color: $foreground 50%;
+}
+
+#picker-input {
+    width: 1fr;
+    background: $background;
+    color: $primary;
+    border: none;
+    padding: 0;
+}
+
+#picker-input > .input--placeholder {
+    color: $foreground 40%;
+}
+
+#picker-list {
+    height: auto;
+    margin-bottom: 1;
+}
+
+#picker-gauge {
+    height: 1;
+    margin-left: 2;
+    margin-bottom: 1;
+}
+
+#picker-details {
+    height: 2;
+    margin-left: 2;
+    margin-bottom: 1;
+}
+
+#picker-legend {
+    height: 1;
+    margin-left: 2;
+    margin-bottom: 1;
+}
+
+#picker-keys {
+    height: 1;
+}
+
+/* ── question modal ────────────────────────────────────── */
 
 QuestionModal {
     align: center middle;
@@ -127,7 +233,7 @@ QuestionModal {
     height: auto;
     max-height: 90%;
     background: $background;
-    border: thick $primary;
+    border: round $foreground 30%;
     padding: 1 2;
 }
 

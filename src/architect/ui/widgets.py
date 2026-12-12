@@ -55,32 +55,39 @@ class CopyableStatic(Static):
 
 
 class ChatInput(TextArea):
-    """Multi-line input: Enter sends, Shift+Enter / Ctrl+J / Alt+Enter add a newline."""
+    """Multi-line input: Enter sends, Shift+Enter / Ctrl+J / Alt+Enter add a newline.
+
+    Menu keys (Tab, Shift+Tab, Up, Down, Enter, Esc) go to `menu_keys` first, so
+    an open menu can use them; it returns True when it consumed the key.
+    """
 
     NEWLINE_KEYS = frozenset({"shift+enter", "ctrl+j", "alt+enter"})
+    MENU_KEYS = frozenset({"tab", "shift+tab", "up", "down", "enter", "escape"})
 
     class Submitted(Message):
         def __init__(self, text: str) -> None:
             super().__init__()
             self.text = text
 
-    def __init__(self, *, complete: Callable[[], bool] | None = None, **kwargs) -> None:  # type: ignore[no-untyped-def]
+    def __init__(self, *, menu_keys: Callable[[str], bool] | None = None, **kwargs) -> None:  # type: ignore[no-untyped-def]
         super().__init__(**kwargs)
-        self.complete = complete
+        self.menu_keys = menu_keys
 
     def on_key(self, event: events.Key) -> None:
         # Runs before TextArea's own key handling; prevent_default() skips it.
-        if event.key == "enter":
-            event.stop()
-            event.prevent_default()
-            self.post_message(self.Submitted(self.text))
-        elif event.key in self.NEWLINE_KEYS:
+        if event.key in self.NEWLINE_KEYS:
             event.stop()
             event.prevent_default()
             self.insert("\n")
-        elif event.key == "tab" and self.complete is not None and self.complete():
+        elif (
+            event.key in self.MENU_KEYS and self.menu_keys is not None and self.menu_keys(event.key)
+        ):
             event.stop()
             event.prevent_default()
+        elif event.key == "enter":
+            event.stop()
+            event.prevent_default()
+            self.post_message(self.Submitted(self.text))
 
 
 class ProjectTree(DirectoryTree):
