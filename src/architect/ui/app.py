@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import threading
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -76,6 +77,7 @@ THEME = Theme(
 
 SPINNER_FRAMES = "⣾⣽⣻⢿⡿⣟⣯⣷"
 TICK_SECONDS = 0.08
+SHOW_CLOCK_AFTER = 3  # seconds
 MAX_COMPLETIONS = 5
 PLACEHOLDER = "Ask about your code  ·  / for commands  ·  @ to attach a file"
 
@@ -113,6 +115,7 @@ class Segment:
     body: CopyableMarkdown
     has_content: bool = False
     has_thinking: bool = False
+    started: float = 0.0
 
 
 class ArchitectApp(App[None]):
@@ -361,6 +364,7 @@ class ArchitectApp(App[None]):
             spinner=Static("", classes="spinner"),
             thinking=CopyableStatic("", classes="thinking"),
             body=CopyableMarkdown("", classes="message"),
+            started=time.monotonic(),
         )
         segment.thinking.display = False
         segment.body.display = False
@@ -408,7 +412,11 @@ class ArchitectApp(App[None]):
     def _render_spinner(self) -> None:
         if self._segment is not None and self._segment.spinner.display:
             frame = SPINNER_FRAMES[self._spinner_index % len(SPINNER_FRAMES)]
-            self._segment.spinner.update(f"{frame} {self._status}…")
+            elapsed = int(time.monotonic() - self._segment.started)
+            # Local models can be silent for minutes while they read the prompt;
+            # the clock shows it is working, not stuck.
+            clock = f"  {elapsed}s" if elapsed >= SHOW_CLOCK_AFTER else ""
+            self._segment.spinner.update(f"{frame} {self._status}…{clock}")
 
     def _set_status(self, text: str) -> None:
         self._status = text

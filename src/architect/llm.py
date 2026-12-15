@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
+from urllib.parse import urlsplit
 
 import openai
 
@@ -24,12 +25,25 @@ class ChatClient(Protocol):
     def chat(self) -> Any: ...
 
 
+CONNECT_TIMEOUT = 10.0
+LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "0.0.0.0"})
+
+
+def is_local(base_url: str) -> bool:
+    host = urlsplit(base_url).hostname or ""
+    return host in LOCAL_HOSTS or host.endswith((".localhost", ".local"))
+
+
 def make_client(settings: Settings) -> openai.OpenAI:
     return openai.OpenAI(
         api_key=settings.api_key,
         base_url=settings.base_url,
-        timeout=settings.request_timeout,
-        max_retries=2,
+        # request_timeout bounds each wait for data, not the whole stream; connecting
+        # stays quick so a server that is not running fails fast.
+        timeout=openai.Timeout(settings.request_timeout, connect=CONNECT_TIMEOUT),
+        # A retry after a timeout makes the model read the whole prompt again, and a
+        # local server has no rate limits to wait out, so local endpoints get none.
+        max_retries=0 if is_local(settings.base_url) else 2,
     )
 
 
@@ -234,13 +248,18 @@ class LLM:
         return result
 
 
-def describe_api_error(exc: Exception, base_url: str) -> str:
+def describe_api_error(exc: Exception, base_url: str, timeout: float | None = None) -> str:
     if isinstance(exc, openai.AuthenticationError):
         return "**Authentication error** — check `OPENAI_API_KEY`."
     if isinstance(exc, openai.RateLimitError):
         return "**Rate limit exceeded.** Wait a moment and try again."
     if isinstance(exc, openai.APITimeoutError):
-        return f"**Request timed out** talking to {base_url}."
+        waited = f" sent nothing for {timeout:.0f} s" if timeout else " timed out"
+        return (
+            f"**Request timed out** — {base_url}{waited}. A local model can take minutes to "
+            "read a long conversation before it answers: start a new chat with `/new`, pick a "
+            "faster model with `/model`, or raise `request_timeout` in the config."
+        )
     if isinstance(exc, openai.APIConnectionError):
         return f"**Connection error.** Could not reach {base_url}."
     if isinstance(exc, openai.NotFoundError):

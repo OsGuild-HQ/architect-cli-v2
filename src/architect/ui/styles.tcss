@@ -95,6 +95,13 @@ MarkdownFence {
     background: $panel;
 }
 
+MarkdownBlock > .code_inline,
+MarkdownBlock:dark > .code_inline,
+MarkdownBlock:light > .code_inline {
+    background: $panel;
+    color: $primary;
+}
+
 MarkdownH1, MarkdownH2, MarkdownH3, MarkdownH4, MarkdownH5, MarkdownH6 {
     color: $primary;
 }
@@ -181,9 +188,10 @@ ModelPicker {
     color: $foreground 50%;
 }
 
-#picker-input {
+#picker-input, #picker-input:focus {
     width: 1fr;
     background: $background;
+    background-tint: $foreground 0%;
     color: $primary;
     border: none;
     padding: 0;
