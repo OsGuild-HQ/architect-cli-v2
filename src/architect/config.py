@@ -50,7 +50,9 @@ class Settings:
     max_context_tokens: int = 64_000
     compact_trigger_ratio: float = 0.80
     compact_keep_recent_ratio: float = 0.30
-    request_timeout: float = 120.0
+    # Longest wait for the next piece of a response. Local models can need minutes to
+    # read a long conversation before they send the first token.
+    request_timeout: float = 600.0
     tools_enabled: bool = True
     max_tool_iterations: int = 8
     # Glob patterns (repo-relative) that may be read even though they look like

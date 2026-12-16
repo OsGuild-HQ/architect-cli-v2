@@ -112,7 +112,7 @@ All keys are optional:
 | `max_tokens` | `8192` | Max tokens per model response |
 | `max_context_tokens` | `64000` | Context budget; compaction starts at 80% of it |
 | `compact_trigger_ratio` / `compact_keep_recent_ratio` | `0.8` / `0.3` | When to compact, and how much recent history to keep verbatim |
-| `request_timeout` | `120` | Seconds before an API request times out |
+| `request_timeout` | `600` | Longest wait, in seconds, for the model to send more of its answer. Local models can need minutes to read a long conversation |
 | `tools_enabled` | `true` | Let the model call the read-only tools |
 | `max_tool_iterations` | `8` | Tool rounds per message before the model must answer |
 | `allow_secret_files` | `[]` | Globs that may be read even though they look like secrets, e.g. `["config/dev.env"]` |
@@ -136,12 +136,18 @@ architect --model qwen3-coder --no-tools
 |---|---|
 | Enter | Send |
 | Shift+Enter / Ctrl+J | New line (Shift+Enter only where the terminal reports it) |
+| `/` | Open the command menu (Tab / Shift+Tab to move, Enter to run, Esc to close) |
 | Tab | Complete `@file` |
-| Esc | Cancel the current response |
-| Ctrl+B | Toggle the file tree |
+| Esc | Cancel the current response, or close a menu |
+| Ctrl+B or `/files` | Toggle the file tree |
 | Ctrl+L or `/new` | New chat |
 | Ctrl+P | Command palette (themes, …) |
 | Ctrl+C twice, Ctrl+Q, `/quit` | Quit |
+
+`/model` opens a model picker: type to filter, ↑↓ to move, Enter to switch. With Ollama it shows
+each model's size, parameters, quantization and capabilities. `/model <name>` switches directly.
+The choice applies to the current session and is saved as `model` in the config file
+(`OPENAI_MODEL` and `--model` still take precedence at startup).
 
 Double-click a message to copy it. `/help` shows this inside the app.
 

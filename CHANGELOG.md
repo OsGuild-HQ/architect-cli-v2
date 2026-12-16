@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+- New black-and-white interface: a compact banner, a borderless `❯` prompt between thin rules and
+  a status line with the model and context use. Colour is kept for meaning only: green for
+  success and the model in use, amber for warnings, red for errors.
+- The header and footer bars are gone; key hints live in the status line.
+
+### Added
+- Command menu: typing `/` lists the commands; Tab / Shift+Tab to move, Enter to run.
+- `/model` picker, which lists the endpoint's models (with size, parameters, quantization and
+  capabilities from Ollama) and switches the session's model, saving it as the default.
+  `/model <name>` switches directly.
+- `/files` toggles the file tree.
+
+### Fixed
+- Long conversations on local models timed out: the model can need minutes to read the prompt
+  before its first token, longer than the 120 s timeout, and each timeout was retried twice from
+  scratch. `request_timeout` now defaults to 600 s and bounds each wait for data (connecting
+  still times out after 10 s), local endpoints are not retried, and the timeout message says
+  what to do.
+- The spinner shows how long the model has been working, so a long wait does not look like a hang.
+
 ## 2.0.0
 
 A rewrite of Architect CLI v1 (`osguild`). The command is now `architect`, and settings and

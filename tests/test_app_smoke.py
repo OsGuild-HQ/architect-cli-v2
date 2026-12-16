@@ -221,3 +221,97 @@ async def test_digits_typed_in_answer_box_are_text(
         await pilot.press("tab", "tab", *"12", "enter")  # option-1 → option-2 → input
         await wait_for(pilot, lambda: not app.is_streaming)
         assert app.agent.conversation.messages[2]["content"] == "User answer: 12"
+
+
+# ── command menu and /model ─────────────────────────────────────────────
+
+
+def _fake_models(monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from architect.models import ModelInfo
+
+    models = [
+        ModelInfo("fake", size=1_000, parameters="1B"),
+        ModelInfo("llama3.1:latest", size=4_900, parameters="8.0B", capabilities=("tools",)),
+        ModelInfo("mimo-v2.6:latest", size=8_700, capabilities=("tools", "thinking")),
+    ]
+    monkeypatch.setattr("architect.ui.app.list_models", lambda client, base_url: models)
+
+
+async def test_slash_opens_command_menu(tmp_path: Path, project: Path, settings: Settings) -> None:
+    app = make_app(tmp_path, project, settings, [])
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("/")
+        assert app.menu.display
+        assert "/model" in str(app.menu.content) and "/help" in str(app.menu.content)
+        await pilot.press(*"he")
+        assert "/help" in str(app.menu.content) and "/model" not in str(app.menu.content)
+        await pilot.press("escape")
+        assert not app.menu.display
+        await pilot.press("backspace", "backspace", *"he")  # typing again reopens it
+        assert app.menu.display
+
+
+async def test_menu_tab_and_enter_run_command(
+    tmp_path: Path, project: Path, settings: Settings
+) -> None:
+    app = make_app(tmp_path, project, settings, [])
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press("/", "tab", "tab", "tab")  # /model → /new → /clear → /files
+        assert "● /files" in str(app.menu.content)
+        await pilot.press("enter")
+        await pilot.pause()
+        assert app.chat_input.text == ""
+        assert app.query_one("#sidebar").display is False  # /files toggled the tree
+
+
+async def test_model_picker_switches_and_saves(
+    tmp_path: Path, project: Path, settings: Settings, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    from architect.ui.menus import ModelPicker
+
+    _fake_models(monkeypatch)
+    config = ConfigFile(tmp_path / "config.json")
+    app = make_app(tmp_path, project, settings, [text_reply("hi")], config_file=config)
+    async with app.run_test(size=(120, 40)) as pilot:
+        await pilot.press(*"/model", "enter")
+        await wait_for(pilot, lambda: bool(app.query(ModelPicker)))
+        picker = app.query_one(ModelPicker)
+        await wait_for(pilot, lambda: len(picker.models) == 3)
+        assert picker.selected is not None and picker.selected.name == "fake"
+        await pilot.press(*"mimo")
+        assert [m.name for m in picker.shown] == ["mimo-v2.6:latest"]
+        await pilot.press("enter")
+        await wait_for(pilot, lambda: not app.query(ModelPicker))
+        assert app.settings.model == "mimo-v2.6"
+        assert app.agent.llm.settings.model == "mimo-v2.6"
+        assert "model → mimo-v2.6" in chat_text(app)
+        app.submit("hello")
+        await wait_for(pilot, lambda: not app.is_streaming and len(app.agent.conversation) == 2)
+        assert app.agent.llm.client.calls[0]["model"] == "mimo-v2.6"  # type: ignore[attr-defined]
+    assert json.loads((tmp_path / "config.json").read_text()) == {"model": "mimo-v2.6"}
+
+
+async def test_model_picker_escape_keeps_model(
+    tmp_path: Path, project: Path, settings: Settings, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    from architect.ui.menus import ModelPicker
+
+    _fake_models(monkeypatch)
+    app = make_app(tmp_path, project, settings, [])
+    async with app.run_test(size=(120, 40)) as pilot:
+        app.submit("/model")
+        await wait_for(pilot, lambda: bool(app.query(ModelPicker)))
+        await pilot.press("down", "escape")
+        await wait_for(pilot, lambda: not app.query(ModelPicker))
+        assert app.settings.model == "fake"
+        assert app.query_one("#status").display
+        assert app.focused is app.chat_input
+
+
+async def test_model_command_with_name(tmp_path: Path, project: Path, settings: Settings) -> None:
+    app = make_app(tmp_path, project, settings, [])
+    async with app.run_test() as pilot:
+        app.submit("/model llama3.1:latest")
+        await pilot.pause()
+        assert app.settings.model == "llama3.1"
+        assert "for this session" in chat_text(app)  # no config file in this app

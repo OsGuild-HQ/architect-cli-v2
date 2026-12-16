@@ -189,7 +189,7 @@ class Agent:
             if cancelled.is_set():
                 return self._finish_cancelled(outcome)
             self._rollback_open_group()
-            message = describe_api_error(exc, self.settings.base_url)
+            message = describe_api_error(exc, self.settings.base_url, self.settings.request_timeout)
             log.exception("run_failed session=%s", self.session.id)
             self.session.write({"type": "event", "name": "error", "message": message})
             outcome.status = "error"
